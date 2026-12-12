@@ -8,8 +8,7 @@
 <a href="https://www.reddit.com/r/alpacamarkets/" target="_blank"><img src="https://img.shields.io/badge/Reddit-DCDCDC?logo=reddit&logoColor=000" alt="Reddit"></a>
 <a href="https://alpaca.markets/slack" target="_blank"><img src="https://img.shields.io/badge/Slack-DCDCDC?logo=slack&logoColor=000" alt="Slack"></a>
 <a href="https://www.linkedin.com/company/alpacamarkets/" target="_blank"><img src="https://img.shields.io/badge/LinkedIn-DCDCDC" alt="LinkedIn"></a>
-<a href="https://forum.alpaca.markets/" target="_blank"><img src="https://img.shields.io/badge/Forum-DCDCDC?logo=discourse&logoColor=000" alt="Forum"></a>
-<a href="https://docs.alpaca.markets/docs/getting-started" target="_blank"><img src="https://img.shields.io/badge/Docs-DCDCDC" alt="Docs"></a>
+<a href="https://forum.alpaca.markets/" target="_blank"><img src="https://img.shields.io/badge/Docs-DCDCDC" alt="Docs"></a>
 <a href="https://alpaca.markets/sdks/python/" target="_blank"><img src="https://img.shields.io/badge/Python_SDK-DCDCDC?logo=python&logoColor=000" alt="Python SDK"></a>
 
 </div>
@@ -233,17 +232,22 @@ Add to your MCP client config:
 }
 ```
 
+### Vercel
+
+The Vercel entrypoint in `pyproject.toml` serves Streamable HTTP at `/mcp`. Add `ALPACA_API_KEY`, `ALPACA_SECRET_KEY`, and `MCP_AUTH_TOKEN` as Vercel environment variables. Set `MCP_AUTH_TOKEN` to a long, random secret; requests must include `Authorization: Bearer <MCP_AUTH_TOKEN>`. Point your MCP client to `https://<your-deployment>/mcp`. Keep paper trading enabled until you have verified the deployment.
+
 ## Configuration
 
-All configuration is through environment variables set in your MCP client config. No files are written to disk.
+Configuration is through environment variables set in your MCP client or deployment platform. No files are written to disk.
 
 
-| Variable             | Required | Default | Description                                |
-| -------------------- | -------- | ------- | ------------------------------------------ |
-| `ALPACA_API_KEY`     | Yes      | —       | Your Alpaca API key                        |
-| `ALPACA_SECRET_KEY`  | Yes      | —       | Your Alpaca secret key                     |
-| `ALPACA_PAPER_TRADE` | No       | `true`  | Set to `false` for live trading            |
-| `ALPACA_TOOLSETS`    | No       | all     | Comma-separated list of toolsets to enable |
+| Variable             | Required         | Default | Description                                |
+| -------------------- | ---------------- | ------- | ------------------------------------------ |
+| `ALPACA_API_KEY`     | Yes              | —       | Your Alpaca API key                        |
+| `ALPACA_SECRET_KEY`  | Yes              | —       | Your Alpaca secret key                     |
+| `ALPACA_PAPER_TRADE` | No               | `true`  | Set to `false` for live trading            |
+| `ALPACA_TOOLSETS`    | No               | all     | Comma-separated list of toolsets to enable |
+| `MCP_AUTH_TOKEN`     | Vercel deployment | —       | Bearer token required to access the Vercel endpoint |
 
 
 ### Switching to Live Trading
@@ -269,28 +273,20 @@ By default, all tools are enabled. To limit the server to specific toolsets, set
   "env": {
     "ALPACA_API_KEY": "...",
     "ALPACA_SECRET_KEY": "...",
-    "ALPACA_TOOLSETS": "stock-data,crypto-data"
+    "ALPACA_TOOLSETS": "market-data,account"
   }
 }
 ```
 
-Available toolsets:
+See the [Toolsets](#toolsets) section for available names.
 
+### User-Agent
 
-| Toolset             | Description                                                   |
-| ------------------- | ------------------------------------------------------------- |
-| `account`           | Account info, config, portfolio history, activities           |
-| `trading`           | Orders, positions, exercise options                           |
-| `watchlists`        | Watchlist CRUD operations                                     |
-| `assets`            | Asset lookup, option contracts, calendar, clock               |
-| `stock-data`        | Stock bars, quotes, trades, snapshots, screeners              |
-| `crypto-data`       | Crypto bars, quotes, trades, snapshots, orderbooks            |
-| `options-data`      | Option bars, quotes, trades, snapshots, chain, exchange codes |
-| `corporate-actions` | Corporate action announcements                                |
-| `news`              | News articles for stocks and crypto                           |
-| `fixed-income-data` | Fixed income (bond/treasury) quotes                           |
-| `locates`           | Short-sale locate requests and quotes                         |
+The `User-Agent` header defaults to `APCA-MCP-TRADING/<version>` to identify this server to Alpaca. Override it with `ALPACA_MCP_USER_AGENT` if needed.
 
+### Custom Data API URL
+
+By default, market data requests use `https://data.alpaca.markets`. For broker users, set `DATA_API_URL` to your data endpoint.
 
 ### ReadMe Docs MCP
 
@@ -334,294 +330,66 @@ If the ReadMe MCP lookup fails, tool responses include fallback links to Alpaca'
 **Option Trading**
 
 1. Show me available option contracts for AAPL expiring next month.
-2. Get the latest quote for the AAPL250613C00200000 option.
-3. Retrieve the option snapshot for the SPY250627P00400000 option.
-4. Liquidate my position in 2 contracts of QQQ calls expiring next week.
-5. Place a market order to buy 1 call option on AAPL expiring next Friday.
-6. What are the option Greeks for the TSLA250620P00500000 option?
-7. Find TSLA option contracts with strike prices within 5% of the current market price.
-8. Get SPY call options expiring the week of June 16th, 2025, within 10% of market price.
-9. Place a bull call spread using AAPL June 6th options: one with a 190.00 strike and the other with a 200.00 strike.
-10. Exercise my NVDA call option contract NVDA250919C001680.
 
-**Market Information**
+2. Place a call debit spread on SPY, buying the $650 call and selling the $655 call next month.
 
-> To access the latest 15-minute data, you need to subscribe to the [Algo Trader Plus Plan](https://alpaca.markets/data).
->
-> 1. What are the market open and close times today?
-> 2. Show me the market calendar for next week.
-> 3. Show me recent cash dividends and stock splits for AAPL, MSFT, and GOOGL in the last 3 months.
-> 4. Get all corporate actions for SPY including dividends, splits, and any mergers in the past year.
-> 5. What are the upcoming corporate actions scheduled for SPY in the next 6 months?
+**Market Data**
 
-**Historical & Real-time Data**
+1. What's the latest price of NVDA?
+2. Show me the top movers today.
+3. Get the latest BTC/USD price.
+4. Show me a 30-day daily chart for AAPL.
 
-1. Show me AAPL's daily price history for the last 5 trading days.
-2. What was the closing price of TSLA yesterday?
-3. Get the latest bar for GOOGL.
-4. What was the latest trade price for NVDA?
-5. Show me the most recent quote for MSFT.
-6. Retrieve the last 100 trades for AMD.
-7. Show me 1-minute bars for AMZN from the last 2 hours.
-8. Get 5-minute intraday bars for TSLA from last Tuesday through last Friday.
-9. Get a comprehensive stock snapshot for AAPL showing latest quote, trade, minute bar, daily bar, and previous daily bar all in one view.
-10. Compare market snapshots for TSLA, NVDA, and MSFT to analyze their current bid/ask spreads, latest trade prices, and daily performance.
+**Portfolio**
 
-**Orders**
-
-1. Show me all my open and filled orders from this week.
-2. What orders do I have for AAPL?
-3. List all limit orders I placed in the past 3 days.
-4. Filter all orders by status: filled.
-5. Get me the order history for yesterday.
-
-**Watchlists**
-
-> At this moment, you can only view and update trading watchlists created via Alpaca's Trading API through the API itself
->
-> 1. Create a new watchlist called "Tech Stocks" with AAPL, MSFT, and NVDA.
-> 2. Update my "Tech Stocks" watchlist to include TSLA and AMZN.
-> 3. What stocks are in my "Dividend Picks" watchlist?
-> 4. Remove META from my "Growth Portfolio" watchlist.
-> 5. List all my existing watchlists.
-
-**Asset Information**
-
-1. Search for details about the asset 'AAPL'.
-2. Show me the top 5 tradable crypto assets by trading volume.
-3. Get all NASDAQ active US equity assets and filter the results to show only tradable securities
-
-**Combined Scenarios**
-
-1. Get today's market clock and show me my buying power before placing a limit buy order for TSLA at $340.
-2. Place a bull call spread with SPY July 3rd options: sell one 5% above and buy one 3% below the current SPY price.
+1. How has my portfolio performed this month?
+2. What's my current exposure by asset class?
+3. Show me my portfolio history over the last year.
 
 ## Available Tools
 
-**Account & Portfolio**
+<details>
+<summary>Account & Portfolio</summary>
 
-- `get_account_info` — Balance, margin, and account status
-- `get_account_config` — Trading restrictions, margin settings, PDT checks
-- `update_account_config` — Update account configuration settings
-- `get_portfolio_history` — Equity and P/L over time
-- `get_account_activities` — Fills, dividends, transfers
-- `get_account_activities_by_type` — Activities filtered by type
+* `get_account_info` — Retrieve account information including status, balances, and buying power
+* `get_account_configurations` — Retrieve account trading configurations
+* `get_account_activities` — Retrieve account activities (trades, deposits, dividends)
+* `get_portfolio_history` — Retrieve historical portfolio performance
+* `get_all_positions` — Retrieve all open positions
+* `get_open_position` — Retrieve a specific open position
+* `close_position` — Close a position or partially close a position
+* `exercise_options_position` — Exercise an options position
 
-**Trading (Orders)**
+</details>
 
-- `get_orders` — Retrieve orders with filters
-- `get_order_by_id` — Single order by ID
-- `get_order_by_client_id` — Single order by client order ID
-- `replace_order_by_id` — Replace an existing open order
-- `cancel_order_by_id` — Cancel a specific order
-- `cancel_all_orders` — Cancel all open orders
-- `place_stock_order` — Stocks/ETFs (market, limit, stop, stop-limit, trailing-stop, brackets)
-- `place_crypto_order` — Crypto (market, limit, stop-limit)
-- `place_option_order` — Options (single-leg or multi-leg)
+<details>
+<summary>Trading</summary>
 
-**Positions**
+* `place_order` — Submit a single or multi-leg order
+* `cancel_order` — Cancel an open order
+* `cancel_all_orders` — Cancel all open orders
+* `get_order_by_id` — Retrieve an order by ID
+* `get_orders` — Retrieve orders with filtering
 
-- `get_all_positions` — All current positions
-- `get_open_position` — Details for a specific position
-- `close_position` — Close a specific position
-- `close_all_positions` — Liquidate entire portfolio
-- `exercise_options_position` — Exercise a held option contract
-- `do_not_exercise_options_position` — Do-not-exercise instruction
+</details>
 
-**Watchlists**
+<details>
+<summary>Positions</summary>
 
-- `create_watchlist` — Create a new watchlist
-- `get_watchlists` — List all watchlists
-- `get_watchlist_by_id` — Get a specific watchlist
-- `update_watchlist_by_id` — Update a watchlist
-- `delete_watchlist_by_id` — Delete a watchlist
-- `add_asset_to_watchlist_by_id` — Add an asset to a watchlist
-- `remove_asset_from_watchlist_by_id` — Remove an asset from a watchlist
+* `get_all_positions` — Retrieve all open positions
 
-**Assets & Market Info**
+</details>
 
-- `get_all_assets` — List assets with optional filtering
-- `get_asset` — Detailed info for a specific asset
-- `get_option_contracts` — Option contracts for underlying symbol(s)
-- `get_option_contract` — Single option contract by symbol or ID
-- `get_calendar` — Market calendar for a date range
-- `get_clock` — Current market status and next open/close
-- `get_corporate_action_announcements` — Corporate action announcements
-- `get_corporate_action_announcement` — Single announcement by ID
+<details>
+<summary>Market Data</summary>
 
-**Stock Data**
+* `get_stock_bars` — Retrieve historical stock bars
+* `get_stock_latest_quote` — Retrieve the latest stock quote
+* `get_stock_latest_trade` — Retrieve the latest stock trade
+* `get_crypto_bars` — Retrieve historical crypto bars
+* `get_crypto_latest_quote` — Retrieve the latest crypto quote
+* `get_crypto_latest_trade` — Retrieve the latest crypto trade
 
-- `get_stock_bars` — Historical OHLCV bars
-- `get_stock_quotes` — Historical bid/ask quotes
-- `get_stock_trades` — Historical trades
-- `get_stock_latest_bar` — Latest minute bar
-- `get_stock_latest_quote` — Latest quote
-- `get_stock_latest_trade` — Latest trade
-- `get_stock_snapshot` — Comprehensive snapshot
-- `get_most_active_stocks` — Most active by volume/trade count
-- `get_market_movers` — Top gainers and losers
+</details>
 
-**Crypto Data**
-
-- `get_crypto_bars` — Historical OHLCV bars
-- `get_crypto_quotes` — Historical quotes
-- `get_crypto_trades` — Historical trades
-- `get_crypto_latest_bar` — Latest minute bar
-- `get_crypto_latest_quote` — Latest quote
-- `get_crypto_latest_trade` — Latest trade
-- `get_crypto_snapshot` — Comprehensive snapshot
-- `get_crypto_latest_orderbook` — Latest orderbook
-
-**Options Data**
-
-- `get_option_bars` — Historical OHLCV bars
-- `get_option_trades` — Historical trades
-- `get_option_latest_trade` — Latest trade
-- `get_option_latest_quote` — Latest quote with bid/ask and exchange info
-- `get_option_snapshot` — Snapshot with Greeks and IV
-- `get_option_chain` — Full option chain for an underlying
-- `get_option_exchange_codes` — Exchange code to name mapping
-
-**Corporate Actions**
-
-- `get_corporate_actions` — Corporate action announcements from market data
-
-**News**
-
-- `get_news` — News articles for stocks and crypto
-
-**Fixed Income Data**
-
-- `get_fixed_income_latest_quotes` — Latest quotes for fixed income securities by ISIN
-
-**Locates (Short Selling)** — not available in paper trading
-
-- `get_locates` — List locate requests filtered by status, symbol, or date range
-- `create_locate` — Create a locate request for a short sale
-- `get_locate` — Get a single locate request by ID
-- `get_locate_quotes` — Get locate availability and pricing for symbols
-
-**Documentation**
-
-- `search_alpaca_docs` — Search Alpaca documentation pages and guides
-- `fetch_alpaca_doc` — Fetch one Alpaca ReadMe documentation page by page ID
-- `search_alpaca_api_specs` — Search Alpaca API reference endpoints by topic, path, parameter, or schema term
-- `list_alpaca_api_endpoints` — List endpoints for one allowed Alpaca OpenAPI spec
-- `get_alpaca_endpoint_docs` — Fetch reference docs for one exact Alpaca API endpoint by method and path
-
-## Testing
-
-The project includes a multi-layered test suite that runs in CI on every pull request:
-
-- **Integrity tests** — Validate consistency between OpenAPI specs, toolset definitions, and tool name/description overrides. No network or credentials required.
-- **Server construction tests** — Build the server with mocked credentials and verify the correct number of tools are exposed. No network required.
-- **Paper API integration tests** — Execute real calls against the Alpaca paper trading API, covering account info, market data, order lifecycle, watchlists, positions, and more. Requires `ALPACA_API_KEY` and `ALPACA_SECRET_KEY`.
-- **ReadMe integration tests** — Execute live documentation lookup calls against Alpaca's ReadMe MCP. Requires `ALPACA_RUN_README_INTEGRATION=true` when run locally.
-
-Run the full suite locally:
-
-```bash
-# Core tests (no credentials needed)
-pytest tests/test_integrity.py tests/test_server_construction.py -v
-
-# Integration tests (requires paper API keys)
-ALPACA_API_KEY=... ALPACA_SECRET_KEY=... pytest tests/ -m integration -v
-
-# ReadMe docs integration tests (requires network, no Alpaca credentials)
-ALPACA_RUN_README_INTEGRATION=true pytest tests/test_readme_integration.py -v
-```
-
-## Project Structure
-
-```
-alpaca-mcp-server/
-├── src/
-│   └── alpaca_mcp_server/
-│       ├── __init__.py
-│       ├── cli.py            ← CLI entry point
-│       ├── server.py         ← FastMCP server built from OpenAPI specs
-│       ├── tool_registry.py  ← Tool names, descriptions, and output risk classifications
-│       ├── toolsets.py       ← Toolset → operationId allowlists
-│       ├── overrides.py      ← Hand-crafted tools for complex trading endpoints
-│       ├── market_data_overrides.py ← Hand-crafted tools for historical data
-│       ├── readme_docs.py    ← Read-only proxy tools for Alpaca ReadMe docs
-│       └── specs/
-│           ├── trading-api.json
-│           └── market-data-api.json
-├── tests/
-│   ├── conftest.py           ← Shared fixtures and paper-account cleanup
-│   ├── test_integrity.py     ← Spec ↔ toolset ↔ names consistency checks
-│   ├── test_server_construction.py ← Server build verification
-│   ├── test_readme_integration.py ← Live ReadMe docs MCP integration tests
-│   └── test_paper_integration.py   ← Paper API integration tests
-├── scripts/
-│   └── sync-specs.sh        ← Download latest OpenAPI specs
-├── .github/
-│   └── workflows/
-│       ├── ci.yml            ← CI pipeline (core + integration)
-│       └── publish-pypi.yml  ← PyPI publish on GitHub Release
-├── AGENTS.md                 ← Instructions for coding agents
-├── pyproject.toml
-└── README.md
-```
-
-## Troubleshooting
-
-- **uv/uvx not found**: Install uv from the official guide ([https://docs.astral.sh/uv/getting-started/installation/](https://docs.astral.sh/uv/getting-started/installation/)) and then restart your terminal so `uv`/`uvx` are on PATH.
-- **Credentials missing**: Set `ALPACA_API_KEY` and `ALPACA_SECRET_KEY` in the client's `env` block. Paper mode default is `ALPACA_PAPER_TRADE = True`.
-- **Client didn't pick up new config**: Restart the client (Cursor, Claude Desktop, VS Code) after changes.
-- **HTTP port conflicts**: If using `--transport streamable-http`, change `--port` to a free port.
-
-## Disclosure
-
-Insights generated by our MCP server and connected AI agents are for educational and informational purposes only and should not be taken as investment advice. Alpaca does not recommend any specific securities or investment strategies.Please conduct your own due diligence before making any decisions. All firms mentioned operate independently and are not liable for one another.
-
-Options trading is not suitable for all investors due to its inherent high risk, which can potentially result in significant losses. Please read Characteristics and Risks of Standardized Options ([Options Disclosure Document](https://www.theocc.com/company-information/documents-and-archives/options-disclosure-document?ref=alpaca.markets)) before investing in options.
-
-Alpaca does not prepare, edit, endorse, or approve Third Party Content. Alpaca does not guarantee the accuracy, timeliness, completeness or usefulness of Third Party Content, and is not responsible or liable for any content, advertising, products, or other materials on or available from third party sites.
-
-All investments involve risk, and the past performance of a security, or financial product does not guarantee future results or returns. There is no guarantee that any investment strategy will achieve its objectives. Please note that diversification does not ensure a profit, or protect against loss. There is always the potential of losing money when you invest in securities, or other financial products. Investors should consider their investment objectives and risks carefully before investing.
-
-The algorithm's calculations are based on historical and real-time market data but may not account for all market factors, including sudden price moves, liquidity constraints, or execution delays. Model assumptions, such as volatility estimates and dividend treatments, can impact performance and accuracy. Trades generated by the algorithm are subject to brokerage execution processes, market liquidity, order priority, and timing delays. These factors may cause deviations from expected trade execution prices or times. Users are responsible for monitoring algorithmic activity and understanding the risks involved. Alpaca is not liable for any losses incurred through the use of this system.
-
-Past hypothetical backtest results do not guarantee future returns, and actual results may vary from the analysis.
-
-The Paper Trading API is offered by AlpacaDB, Inc. and does not require real money or permit a user to transact in real securities in the market. Providing use of the Paper Trading API is not an offer or solicitation to buy or sell securities, securities derivative or futures products of any kind, or any type of trading or investment advice, recommendation or strategy, given or in any manner endorsed by AlpacaDB, Inc. or any AlpacaDB, Inc. affiliate and the information made available through the Paper Trading API is not an offer or solicitation of any kind in any jurisdiction where AlpacaDB, Inc. or any AlpacaDB, Inc. affiliate (collectively, "Alpaca") is not authorized to do business.
-
-Securities brokerage services are provided by Alpaca Securities LLC ("Alpaca Securities"), member [FINRA](https://www.finra.org/)/[SIPC](https://www.sipc.org/), a wholly-owned subsidiary of AlpacaDB, Inc. Technology and services are offered by AlpacaDB, Inc.
-
-Cryptocurrency services are provided by Alpaca Crypto LLC ("Alpaca Crypto"), a FinCEN registered money services business (NMLS # 2160858), and a wholly-owned subsidiary of AlpacaDB, Inc. Alpaca Crypto is not a member of SIPC or FINRA. Cryptocurrencies are not stocks and your cryptocurrency investments are not protected by either FDIC or SIPC.  Cryptocurrency assets are highly volatile and speculative, involving substantial risk of loss, and are not insured by the FDIC or any government agency. Customers should be aware of the various risks prior to engaging these services, including potential loss of principal, cybersecurity considerations, regulatory developments, and the evolving nature of digital asset technology. For additional information on the risks of cryptocurrency, please click [here](https://files.alpaca.markets/disclosures/library/CryptoRiskDisclosures.pdf).
-
-This is not an offer, solicitation of an offer, or advice to buy or sell securities or cryptocurrencies or open a brokerage account or cryptocurrency account in any jurisdiction where Alpaca Securities or Alpaca Crypto, respectively, are not registered or licensed, as applicable.
-
-## Privacy Policy
-
-For information about how Alpaca handles your data, please review:
-
-- [Privacy Policy](https://s3.amazonaws.com/files.alpaca.markets/disclosures/PrivacyPolicy.pdf)
-- [Disclosure Library](https://alpaca.markets/disclosures)
-
-### Data Collection
-
-- **What is collected**: User agent string (`APCA-MCP-TRADING/<version>`) for API calls
-- **How it's used**: To identify MCP server usage and improve user experience
-- **Third-party sharing**: Not shared with third parties
-- **Retention**: Retained per Alpaca's standard data retention policy
-- **Opt-out**: Set the `ALPACA_MCP_USER_AGENT` environment variable to an empty string; no User-Agent header will be sent
-
-## Security Notice
-
-This server can place real trades and access your portfolio. Treat your API keys as sensitive credentials. Review all actions proposed by the LLM carefully, especially for complex options strategies or multi-leg trades.
-
-**HTTP Transport Security**: Streamable HTTP defaults to localhost (`127.0.0.1:8000`) and validates `Host` and `Origin` headers. Docker defaults to stdio. Helm defaults to ClusterIP HTTP with ingress off. Binding to `0.0.0.0` does not provide authentication. This package does not configure MCP OAuth, so do not expose it directly to the public internet. Operators that provide standards-based MCP authentication must also set FastMCP's `FASTMCP_HTTP_ALLOWED_HOSTS` to the exact public hostnames.
-
-## Support
-
-For issues or questions, please contact us at [support@alpaca.markets](mailto:support@alpaca.markets).
-
-GitHub Issues: [https://github.com/alpacahq/alpaca-mcp-server/issues](https://github.com/alpacahq/alpaca-mcp-server/issues)
-GitHub Pull requests: [https://github.com/alpacahq/alpaca-mcp-server/pulls](https://github.com/alpacahq/alpaca-mcp-server/pulls)
-
-### MCP Registry Metadata
-
-mcp-name: io.github.alpacahq/alpaca-mcp-server
+...
