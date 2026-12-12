@@ -11,6 +11,8 @@ The test suite has three layers:
 
 CI is defined in `.github/workflows/ci.yml` with three jobs: `test-core` (runs on every PR), `test-image` (builds the Docker image and runs `scripts/check-image-trust.py` inside it on every PR), and `test-integration` (runs when `ALPACA_API_KEY` / `ALPACA_SECRET_KEY` secrets are available). PyPI publishing is defined in `.github/workflows/publish-pypi.yml` and runs only when a GitHub Release is published.
 
+Hosted deployment (Vercel) uses `app.py` at the repo root, which exposes `create_app()` from `src/alpaca_mcp_server/hosted.py`. That app is stateless and has no auth layer, so it is fail-closed by design: it serves only `/<MCP_PATH_SECRET>/mcp`, requires a 32+ character secret, and refuses to start against the live trading API. Do not relax those checks or add a second, unauthenticated route. `tests/test_hosted_app.py` covers them (no network). Dependencies come from `pyproject.toml` + `uv.lock` only; do not add a `requirements.txt`, which Vercel may install instead.
+
 ---
 
 # Syncing OpenAPI Specs

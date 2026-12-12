@@ -1,0 +1,10 @@
+.env*
+.claude/
+.venv/
+.github/
+tests/
+charts/
+assets/
+scripts/
+graphify-out/
+Dockerfile

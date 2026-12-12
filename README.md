@@ -4,16 +4,6 @@
 
 <div align="center">
 
-<a href="https://x.com/alpacahq?lang=en" target="_blank"><img src="https://img.shields.io/badge/X-DCDCDC?logo=x&logoColor=000" alt="X"></a>
-<a href="https://www.reddit.com/r/alpacamarkets/" target="_blank"><img src="https://img.shields.io/badge/Reddit-DCDCDC?logo=reddit&logoColor=000" alt="Reddit"></a>
-<a href="https://alpaca.markets/slack" target="_blank"><img src="https://img.shields.io/badge/Slack-DCDCDC?logo=slack&logoColor=000" alt="Slack"></a>
-<a href="https://www.linkedin.com/company/alpacamarkets/" target="_blank"><img src="https://img.shields.io/badge/LinkedIn-DCDCDC" alt="LinkedIn"></a>
-<a href="https://forum.alpaca.markets/" target="_blank"><img src="https://img.shields.io/badge/Forum-DCDCDC?logo=discourse&logoColor=000" alt="Forum"></a>
-<a href="https://docs.alpaca.markets/docs/getting-started" target="_blank"><img src="https://img.shields.io/badge/Docs-DCDCDC" alt="Docs"></a>
-<a href="https://alpaca.markets/sdks/python/" target="_blank"><img src="https://img.shields.io/badge/Python_SDK-DCDCDC?logo=python&logoColor=000" alt="Python SDK"></a>
-
-</div>
-
 <p align="center">
   A comprehensive Model Context Protocol (MCP) server for Alpaca's Trading API. Enable natural language trading operations through AI assistants like Claude, Cursor, and VS Code. Supports stocks, options, crypto, portfolio management, and real-time market data.
 </p>
@@ -43,15 +33,13 @@ V2 is a **complete rewrite** built with FastMCP and OpenAPI. **None of the V1 to
 
 ### What changes
 
-
-| Aspect             | V1                                     | V2                                                                                           |
-| ------------------ | -------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Aspect                   | V1                                       | V2                                                                                              |
+| ------------------------ | ---------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | **Tool names**     | Hand-crafted (e.g. `get_account_info`) | Spec-derived with overrides (e.g. `get_account_info` — names may overlap but schemas differ) |
-| **Parameters**     | Custom schemas                         | Aligned with Alpaca API specs                                                                |
-| **Configuration**  | `.env` + `init` command                | Env vars in MCP client config only                                                           |
-| **Tool filtering** | Not supported                          | `ALPACA_TOOLSETS` env var                                                                    |
-| **Whitelisting**   | Not supported                          | Use `ALPACA_TOOLSETS` to restrict tools                                                      |
-
+| **Parameters**     | Custom schemas                           | Aligned with Alpaca API specs                                                                   |
+| **Configuration**  | `.env` + `init` command              | Env vars in MCP client config only                                                              |
+| **Tool filtering** | Not supported                            | `ALPACA_TOOLSETS` env var                                                                     |
+| **Whitelisting**   | Not supported                            | Use `ALPACA_TOOLSETS` to restrict tools                                                       |
 
 ### How to avoid V1-style usage in V2
 
@@ -61,7 +49,7 @@ MCP clients discover tools dynamically from the server. There is no config file 
 2. **Clear tool caches** — Restart your MCP client (Claude Desktop, Cursor, VS Code, etc.) after switching so it fetches the new tool list instead of using a stale one.
 3. **Start a fresh chat/session** — Existing conversations may have cached references to old tool names. Start a new chat so the LLM sees the current V2 tools and their schemas.
 4. **Update custom instructions and rules** — If you have Cursor rules, Claude instructions, or other prompts that mention specific V1 tool names (e.g. "use `get_account_info`"), update them to match V2 tool names or remove those references and let the LLM discover tools from context.
-5. **Restrict tools with** `ALPACA_TOOLSETS` — If you previously limited which capabilities your assistant could use, V2 supports server-side filtering via the `ALPACA_TOOLSETS` env var. See [Configuration > Toolset Filtering](#toolset-filtering) for the list of toolsets.
+5. **Restrict tools with** `ALPACA_TOOLSETS` — If you previously limited which capabilities your assistant could use, V2 supports server-side filtering via the `ALPACA_TOOLSETS` env var. See [Configuration &gt; Toolset Filtering](#toolset-filtering) for the list of toolsets.
 
 ### Summary
 
@@ -166,14 +154,17 @@ See the [official guide](https://www.jetbrains.com/help/ai-assistant/configure-a
 
 1. Go to File → Settings → Tools → Model Context Protocol (MCP)
 2. Add a new server:
-  - **Type**: stdio
-  - **Command**: uvx
-  - **Arguments**: alpaca-mcp-server
+
+- **Type**: stdio
+- **Command**: uvx
+- **Arguments**: alpaca-mcp-server
+
 3. Set environment variables:
-  ```
+
+```
    ALPACA_API_KEY=your_alpaca_api_key
    ALPACA_SECRET_KEY=your_alpaca_secret_key
-  ```
+```
 
 ### Claude Code
 
@@ -233,18 +224,56 @@ Add to your MCP client config:
 }
 ```
 
+### Vercel (hosted, paper trading only)
+
+Deploy the server as a remote MCP endpoint you can add by URL to ChatGPT, Claude, or the API. The repo ships a Vercel entry point (`app.py`) and `vercel.json`.
+
+> **The URL is the password.** The hosted endpoint has no login: it is served at `/<MCP_PATH_SECRET>/mcp` and anyone who has that URL can use your account. For that reason it only starts with paper trading keys and refuses to run against the live API. Treat the URL like an API key and rotate `MCP_PATH_SECRET` if it leaks.
+
+1. Install the CLI and create the project:
+
+   ```bash
+   npm i -g vercel
+   vercel link
+   ```
+
+2. Set the environment variables (repeat for `preview` if you use preview deployments):
+
+   ```bash
+   vercel env add ALPACA_API_KEY production      # paper key
+   vercel env add ALPACA_SECRET_KEY production   # paper secret
+   openssl rand -hex 32                          # generate a secret, then:
+   vercel env add MCP_PATH_SECRET production
+   ```
+
+   `ALPACA_TOOLSETS`, `DATA_API_URL` and `ALPACA_MCP_USER_AGENT` work as described in [Configuration](#configuration). For a custom domain, set `FASTMCP_HTTP_ALLOWED_HOSTS` to a JSON list such as `["mcp.example.com"]`.
+
+3. In the Vercel project settings, keep **Automatically expose System Environment Variables** enabled (the server reads the deployment hostname from them), and make sure **Deployment Protection** does not cover the URL you connect to, otherwise clients receive Vercel's login page.
+
+4. Deploy:
+
+   ```bash
+   vercel deploy --prod
+   ```
+
+Your endpoint is `https://<project>.vercel.app/<MCP_PATH_SECRET>/mcp`. Every other path returns 404.
+
+- **Claude.ai / Claude Desktop**: Settings → Connectors → Add custom connector → paste the URL.
+- **ChatGPT**: Settings → Connectors (developer mode) → add an MCP server with the URL and no authentication.
+- **API / agents**: pass the URL as a remote MCP server (streamable HTTP).
+
+The hosted endpoint is stateless (one JSON response per request), so it runs on serverless instances without shared session storage.
+
 ## Configuration
 
 All configuration is through environment variables set in your MCP client config. No files are written to disk.
 
-
-| Variable             | Required | Default | Description                                |
-| -------------------- | -------- | ------- | ------------------------------------------ |
+| Variable               | Required | Default  | Description                                |
+| ---------------------- | -------- | -------- | ------------------------------------------ |
 | `ALPACA_API_KEY`     | Yes      | —       | Your Alpaca API key                        |
 | `ALPACA_SECRET_KEY`  | Yes      | —       | Your Alpaca secret key                     |
-| `ALPACA_PAPER_TRADE` | No       | `true`  | Set to `false` for live trading            |
-| `ALPACA_TOOLSETS`    | No       | all     | Comma-separated list of toolsets to enable |
-
+| `ALPACA_PAPER_TRADE` | No       | `true` | Set to `false` for live trading          |
+| `ALPACA_TOOLSETS`    | No       | all      | Comma-separated list of toolsets to enable |
 
 ### Switching to Live Trading
 
@@ -276,9 +305,8 @@ By default, all tools are enabled. To limit the server to specific toolsets, set
 
 Available toolsets:
 
-
-| Toolset             | Description                                                   |
-| ------------------- | ------------------------------------------------------------- |
+| Toolset               | Description                                                   |
+| --------------------- | ------------------------------------------------------------- |
 | `account`           | Account info, config, portfolio history, activities           |
 | `trading`           | Orders, positions, exercise options                           |
 | `watchlists`        | Watchlist CRUD operations                                     |
@@ -290,7 +318,6 @@ Available toolsets:
 | `news`              | News articles for stocks and crypto                           |
 | `fixed-income-data` | Fixed income (bond/treasury) quotes                           |
 | `locates`           | Short-sale locate requests and quotes                         |
-
 
 ### ReadMe Docs MCP
 
@@ -539,6 +566,7 @@ alpaca-mcp-server/
 │   └── alpaca_mcp_server/
 │       ├── __init__.py
 │       ├── cli.py            ← CLI entry point
+│       ├── hosted.py         ← ASGI app for serverless hosting (secret path, paper only)
 │       ├── server.py         ← FastMCP server built from OpenAPI specs
 │       ├── tool_registry.py  ← Tool names, descriptions, and output risk classifications
 │       ├── toolsets.py       ← Toolset → operationId allowlists
@@ -561,6 +589,8 @@ alpaca-mcp-server/
 │       ├── ci.yml            ← CI pipeline (core + integration)
 │       └── publish-pypi.yml  ← PyPI publish on GitHub Release
 ├── AGENTS.md                 ← Instructions for coding agents
+├── app.py                    ← Vercel entry point
+├── vercel.json               ← Vercel function config
 ├── pyproject.toml
 └── README.md
 ```
